@@ -11,7 +11,8 @@ This file explains how to update the website, especially the news section.
 
 - The local website folder already includes the interactive news image feature.
 - The news standby image is `news-standby.jpg`.
-- Nine related news images are currently included: `news-2026-11-21-goukaku-kigan.jpg`, `news-2026-10-21-kobe-yakei.jpg`, `news-2026-10-05-jisshu.jpg`, `news-2026-09-25-ob-shokujikai.jpg`, `news-2026-08-21-janap-conference.jpg`, `news-2026-07-18-kenkyu-keikaku-happyo.jpg`, `news-2026-06-02-online-record.jpg`, `news-2026-05-12-zemi.jpg`, and `news-2026-03-04-website-open.jpg`.
+- Ten related news images are currently included: `news-2026-12-13-jans-koryukai.jpg`, `news-2026-11-21-goukaku-kigan.jpg`, `news-2026-10-21-kobe-yakei.jpg`, `news-2026-10-05-jisshu.jpg`, `news-2026-09-25-ob-shokujikai.jpg`, `news-2026-08-21-janap-conference.jpg`, `news-2026-07-18-kenkyu-keikaku-happyo.jpg`, `news-2026-06-02-online-record.jpg`, `news-2026-05-12-zemi.jpg`, and `news-2026-03-04-website-open.jpg`.
+- The `2026.12.13` news item is linked to `news-2026-12-13-jans-koryukai.jpg`.
 - The `2026.11.21` news item is linked to `news-2026-11-21-goukaku-kigan.jpg`.
 - The `2026.10.21` news item is linked to `news-2026-10-21-kobe-yakei.jpg`.
 - The `2026.10.05` news item is linked to `news-2026-10-05-jisshu.jpg`.
@@ -70,6 +71,14 @@ News item with a related image:
 ---
 
 ## Current image-enabled news items
+
+```html
+<li class="news-item ..." data-news-image="news-2026-12-13-jans-koryukai.jpg">
+```
+
+```text
+2026.12.13 — 第46回日本看護科学学会学術集会の交流会を企画運営しました。精神看護学研究室の教員全員が共同研究者の研究です。東京ということもあり、多くの方が参加されました。
+```
 
 ```html
 <li class="news-item ..." data-news-image="news-2026-11-21-goukaku-kigan.jpg">
