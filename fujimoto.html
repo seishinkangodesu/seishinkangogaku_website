@@ -54,6 +54,16 @@
     @media(max-width:800px){.two-col{grid-template-columns:1fr;gap:26px}.forest li{grid-template-columns:1fr auto;gap:4px 12px}.f-plot{grid-column:1/-1;grid-row:2}}
     @media(max-width:480px){.flow3{grid-template-columns:1fr}.note-box{padding:20px}.f-val small{font-size:.76rem}}
     @media print{.note-box,.flow3,.forest li{break-inside:avoid}}
+    /* 読みやすさの仕掛け（内容は変えない） */
+    .nav{position:sticky;top:0;z-index:20;background:var(--paper)}.nav a.is-active{color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent)}
+    .progress{position:fixed;left:0;top:0;height:3px;width:100%;transform:scaleX(0);transform-origin:left;background:linear-gradient(90deg,#1970d5,#10a4b2);z-index:40;pointer-events:none}
+    .anim .bar{transform:scaleX(0);transform-origin:left;transition:transform .9s cubic-bezier(.2,.7,.2,1)}.anim .is-in .bar{transform:none}
+    .term{border-bottom:1px dotted currentColor;cursor:help}.term:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+    .tip{position:fixed;z-index:50;max-width:min(340px,calc(100vw - 24px));background:#fff;color:var(--ink);border:1px solid var(--line);border-top:3px solid var(--accent);box-shadow:0 8px 28px #15305a2e;padding:12px 14px;font-size:.8rem;line-height:1.75;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .15s}.tip.show{opacity:1;visibility:visible}.tip.touch{pointer-events:auto}.tip b{display:block;color:#175a9f;margin-bottom:2px}.tip a{display:inline-block;margin-top:6px;color:var(--accent)}
+    .back-top{position:fixed;right:18px;bottom:18px;z-index:30;width:46px;height:46px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:1.1rem;box-shadow:0 6px 18px #15305a40;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s,transform .2s,visibility .2s}.back-top.show{opacity:1;visibility:visible;transform:none}.back-top:hover{color:#fff;background:var(--accent)}
+    @media(max-width:480px){.nav{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;padding:12px 0;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}.back-top{right:14px;bottom:14px}}
+    @media(prefers-reduced-motion:reduce){.anim .bar,.tip,.back-top{transition:none}}
+    @media print{.progress,.tip,.back-top{display:none!important}.anim .bar{transform:none!important}.term{border-bottom:0}}
   </style>
 </head>
 <body id="top">
@@ -161,5 +171,155 @@
     </main>
     <footer class="footer"><div><p>兵庫医科大学 精神看護学研究室</p><p class="muted">藤本 浩一 ／ 研究紹介</p></div><a class="to-top" href="#top">ページの先頭へ ↑</a></footer>
   </div>
+  <div class="progress" aria-hidden="true"></div>
+  <div class="tip" id="tip" role="tooltip"></div>
+  <a class="back-top" href="#top" aria-label="ページの先頭へ">↑</a>
+  <script>
+  (function(){
+    var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var canHover=matchMedia('(hover: hover)').matches;
+    var nav=document.querySelector('.nav'),progress=document.querySelector('.progress'),backTop=document.querySelector('.back-top');
+    var links=[].slice.call(nav.querySelectorAll('a'));
+    var sections=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+
+    // 4・5・7：目次の固定と現在地、読み進み具合、先頭へ戻るボタン
+    function setPad(){document.documentElement.style.scrollPaddingTop=(nav.offsetHeight+8)+'px'}
+    var ticking=false,lastCurrent=null;
+    function onScroll(){
+      ticking=false;
+      var y=scrollY,max=document.documentElement.scrollHeight-innerHeight;
+      progress.style.transform='scaleX('+(max>0?Math.min(y/max,1):0)+')';
+      backTop.classList.toggle('show',y>innerHeight*.8);
+      var line=nav.offsetHeight+40,current=-1;
+      sections.forEach(function(s,i){if(s&&s.getBoundingClientRect().top<=line)current=i});
+      if(current===lastCurrent)return;
+      lastCurrent=current;
+      links.forEach(function(a,i){
+        var on=i===current;
+        a.classList.toggle('is-active',on);
+        if(on)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current');
+      });
+      // スマートフォンで横に流れる目次は、現在地が見えるように寄せる
+      var act=links[current];
+      if(act&&nav.scrollWidth>nav.clientWidth){
+        var l=act.offsetLeft-nav.offsetLeft;
+        if(l<nav.scrollLeft||l+act.offsetWidth>nav.scrollLeft+nav.clientWidth)nav.scrollLeft=Math.max(0,l-16);
+      }
+    }
+    addEventListener('scroll',function(){if(!ticking){ticking=true;requestAnimationFrame(onScroll)}},{passive:true});
+    addEventListener('resize',function(){setPad();onScroll()});
+    setPad();onScroll();
+
+    // 1・2：グラフが伸びる、大きな数字のカウントアップ
+    var counters=[];
+    if(!reduce&&'IntersectionObserver' in window){
+      document.body.classList.add('anim');
+      [].forEach.call(document.querySelectorAll('.stat strong, .flow3 strong'),function(el){
+        var node=el.firstChild;
+        if(!node||node.nodeType!==3)return;
+        var text=node.nodeValue,value=parseFloat(text);
+        if(isNaN(value))return;
+        var decimals=(text.split('.')[1]||'').length;
+        var c={el:el,node:node,text:text,value:value,decimals:decimals,done:false};
+        node.nodeValue=(0).toFixed(decimals);
+        counters.push(c);
+      });
+      var io=new IntersectionObserver(function(entries){
+        entries.forEach(function(e){
+          if(!e.isIntersecting)return;
+          io.unobserve(e.target);
+          e.target.classList.add('is-in');
+          counters.forEach(function(c){if(c.el===e.target)count(c)});
+        });
+      },{rootMargin:'0px 0px -12% 0px'});
+      [].forEach.call(document.querySelectorAll('.bar-track'),function(t){io.observe(t)});
+      counters.forEach(function(c){io.observe(c.el)});
+    }
+    function count(c){
+      var start=null,dur=1100;
+      function step(t){
+        if(c.done)return;
+        if(start===null)start=t;
+        var p=Math.min((t-start)/dur,1),eased=1-Math.pow(1-p,3);
+        c.node.nodeValue=p<1?(c.value*eased).toFixed(c.decimals):c.text;
+        if(p<1)requestAnimationFrame(step);else c.done=true;
+      }
+      requestAnimationFrame(step);
+    }
+    addEventListener('beforeprint',function(){counters.forEach(function(c){c.done=true;c.node.nodeValue=c.text})});
+
+    // 3・6：出典と用語の吹き出し
+    var tip=document.getElementById('tip'),owner=null,shownAt=0,shownTime=0;
+    function show(el,html){
+      owner=el;shownAt=scrollY;shownTime=Date.now();tip.innerHTML=html;
+      tip.classList.toggle('touch',!canHover);
+      tip.classList.add('show');
+      var r=el.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
+      var left=Math.max(12,Math.min(r.left+r.width/2-w/2,innerWidth-w-12));
+      var top=r.bottom+8;
+      if(top+h>innerHeight-8)top=Math.max(8,r.top-h-8);
+      tip.style.left=left+'px';tip.style.top=top+'px';
+      el.setAttribute('aria-describedby','tip');
+    }
+    function hide(){
+      if(owner)owner.removeAttribute('aria-describedby');
+      owner=null;tip.classList.remove('show');
+    }
+    function toggle(el,html){if(owner===el&&Date.now()-shownTime>400)hide();else show(el,html)}
+    function esc(s){return s.replace(/[&<>"]/g,function(ch){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]})}
+    function bind(el,html){
+      el.addEventListener('mouseenter',function(){if(canHover)show(el,html())});
+      el.addEventListener('mouseleave',function(){if(canHover)hide()});
+      el.addEventListener('focus',function(){show(el,html())});
+      el.addEventListener('blur',function(){if(canHover)hide()});
+    }
+
+    [].forEach.call(document.querySelectorAll('a.cite'),function(a){
+      var id=a.getAttribute('href').slice(1),ref=document.getElementById(id);
+      if(!ref)return;
+      var n=id.replace('ref-','');
+      function html(){return '<b>出典'+n+'</b>'+esc(ref.textContent.trim())+(canHover?'':'<br><a href="#'+id+'">出典一覧で見る ↓</a>')}
+      bind(a,html);
+      a.addEventListener('click',function(e){
+        if(canHover)return;
+        e.preventDefault();
+        toggle(a,html());
+      });
+    });
+
+    var defs={},gloss=document.querySelector('#sources details p');
+    if(gloss){
+      var key=null;
+      [].forEach.call(gloss.childNodes,function(nd){
+        if(nd.nodeName==='STRONG'){key=nd.textContent.replace(/[：:]\s*$/,'');defs[key]='';}
+        else if(key&&nd.nodeName!=='BR'&&nd.nodeName!=='SUP'){defs[key]+=nd.textContent}
+      });
+    }
+    var terms=[['オッズ比','オッズ比'],['静的要因','静的要因・動的要因'],['動的要因','静的要因・動的要因'],['縦断的','縦断調査'],['予測妥当性','予測妥当性']];
+    var skip='h1,h2,h3,h4,th,a,sup,.cite,#sources,[role="img"],[aria-hidden="true"],.concept,.nav,script,style';
+    terms.forEach(function(pair){
+      var word=pair[0],k=pair[1],def=(defs[k]||'').trim();
+      if(!def)return;
+      var walker=document.createTreeWalker(document.getElementById('main'),NodeFilter.SHOW_TEXT,{acceptNode:function(t){
+        if(t.nodeValue.indexOf(word)<0)return NodeFilter.FILTER_SKIP;
+        return t.parentElement.closest(skip)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT;
+      }});
+      var t=walker.nextNode();
+      if(!t)return;
+      var i=t.nodeValue.indexOf(word),rest=t.splitText(i);
+      rest.splitText(word.length);
+      var span=document.createElement('span');
+      span.className='term';span.tabIndex=0;span.textContent=word;
+      rest.parentNode.replaceChild(span,rest);
+      function html(){return '<b>'+esc(k)+'</b>'+esc(def)}
+      bind(span,html);
+      span.addEventListener('click',function(){if(!canHover)toggle(span,html())});
+    });
+
+    document.addEventListener('click',function(e){if(owner&&!canHover&&!owner.contains(e.target)&&!tip.contains(e.target))hide()});
+    document.addEventListener('keydown',function(e){if(e.key==='Escape')hide()});
+    addEventListener('scroll',function(){if(owner&&Math.abs(scrollY-shownAt)>40)hide()},{passive:true});
+  })();
+  </script>
 </body>
 </html>
